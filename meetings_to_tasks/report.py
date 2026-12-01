@@ -10,6 +10,7 @@ STRINGS = {
         'transcript': 'Meeting transcript',
         'auto_note': 'Speaker labels are automatic estimates. Overlapping speech and short remarks may be attributed wrongly.',
         'named_note': 'Names were confirmed from voice samples. Turn boundaries and short remarks are labelled automatically and may be wrong.',
+        'proposed_note': 'Names are proposed from the voice library and not yet confirmed by a person. Turn boundaries and short remarks are labelled automatically and may be wrong.',
         'minutes': 'Minutes and tasks',
         'search': 'Search the transcript',
         'owner': 'Owner', 'due': 'Due', 'timecode': 'Timecode',
@@ -18,6 +19,7 @@ STRINGS = {
         'transcript': 'Транскрипт встречи',
         'auto_note': 'Номера говорящих — автоматические оценки. Одновременная речь и короткие реплики могут быть отнесены неверно.',
         'named_note': 'Имена подтверждены по голосовым примерам. Границы реплик и короткие высказывания размечены автоматически и могут содержать ошибки.',
+        'proposed_note': 'Имена предложены по библиотеке голосов; человек их ещё не подтвердил. Границы реплик и короткие высказывания размечены автоматически и могут содержать ошибки.',
         'minutes': 'Содержание и задачи',
         'search': 'Поиск по транскрипту',
         'owner': 'Ответственный', 'due': 'Срок', 'timecode': 'Таймкод',
@@ -46,9 +48,14 @@ def transcript_lines(turns):
     return [f"[{stamp(t['start'])}–{stamp(t['end'])}] {speaker_label(t)} ({t['speaker']}): {t['text']}" for t in turns]
 
 
+def note_key(named):
+    """named: False (automatic labels), True (confirmed names) or 'proposed' (library suggestions)."""
+    return 'proposed_note' if named == 'proposed' else 'named_note' if named else 'auto_note'
+
+
 def transcript_markdown(turns, language, named=False):
     s = strings(language)
-    return f"# {s['transcript']}\n\n{s['named_note' if named else 'auto_note']}\n\n" + '\n\n'.join(transcript_lines(turns))
+    return f"# {s['transcript']}\n\n{s[note_key(named)]}\n\n" + '\n\n'.join(transcript_lines(turns))
 
 
 def table_rows(text, columns=4):
@@ -99,5 +106,5 @@ def render_page(title, summary, turns, language, named=False):
     search = "document.querySelectorAll('#transcript p').forEach(p=>p.hidden=!p.textContent.toLowerCase().includes(this.value.toLowerCase()))"
     return (f'<!doctype html><meta charset="utf-8"><title>{html.escape(title)}</title><style>{STYLE}</style>'
             f'<h1>{html.escape(title)}</h1><h2>{s["minutes"]}</h2>{render_summary(summary, language)}'
-            f'<h2>{s["transcript"]}</h2><p>{s["named_note" if named else "auto_note"]}</p>'
+            f'<h2>{s["transcript"]}</h2><p>{s[note_key(named)]}</p>'
             f'<input placeholder="{s["search"]}" oninput="{search}"><div id="transcript">{cards}</div>')

@@ -134,6 +134,17 @@ class Naming(unittest.TestCase):
         self.assertEqual([t['owner'] for t in exported], ['Alex', 'Sam'])
         self.assertTrue(all(t['owner_confirmed'] for t in exported))
 
+    def test_proposed_names_work_without_minutes_and_say_unconfirmed(self):
+        (self.job/'summary.md').unlink()
+        names = self.job/'speaker-names.json'
+        names.write_text(json.dumps({'SPEAKER_01': 'Alex'}), encoding='utf-8')
+        subprocess.run([sys.executable, '-m', 'meetings_to_tasks', 'names', '--proposed', str(self.job), str(names)],
+                       cwd=ROOT, check=True, capture_output=True)
+        data = json.loads((self.job/'transcript.json').read_text(encoding='utf-8'))
+        self.assertIn('not confirmed', data['identity_confirmation'])
+        self.assertIn('Alex (SPEAKER_01)', (self.job/'transcript.md').read_text(encoding='utf-8'))
+        self.assertFalse((self.job/'summary.md').exists())
+
     def test_voice_library_recognizes_enrolled_voices(self):
         library = Path(self.tmp.name)/'voices'/'library.json'
         with mock.patch.object(voices, 'LIBRARY', library), mock.patch.object(voices, 'ALIASES', library.parent/'aliases.json'):
