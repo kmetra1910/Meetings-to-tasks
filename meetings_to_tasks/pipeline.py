@@ -201,9 +201,9 @@ def diarize(args, x, windows, words, sources, offset, audio=None):
     reference_matches = {}
     if args.speaker_references:
         refs = json.loads(args.speaker_references.read_text(encoding='utf-8-sig'))
-        speakers = sorted(set(r['speaker'] for r in refs))
+        ref_speakers = sorted(set(r['speaker'] for r in refs))
         ref_vectors = []
-        for speaker in speakers:
+        for speaker in ref_speakers:
             intervals = [(r['meeting_start_seconds'], r['meeting_start_seconds']+r['duration_seconds']) for r in refs if r['speaker'] == speaker]
             selected = [i for i, (s,e) in enumerate(windows) if any(a <= (s+e)/2 <= b for a,b in intervals)]
             if not selected:
@@ -214,9 +214,9 @@ def diarize(args, x, windows, words, sources, offset, audio=None):
         rows, columns = linear_sum_assignment(-similarity)
         ids = {}
         for row, col in zip(rows, columns):
-            ids[order[col]] = speakers[row]
-            reference_matches[speakers[row]] = float(similarity[row,col])
-        unused = [f'SPEAKER_{i+1:02}' for i in range(count) if f'SPEAKER_{i+1:02}' not in speakers]
+            ids[order[col]] = ref_speakers[row]
+            reference_matches[ref_speakers[row]] = float(similarity[row,col])
+        unused = [f'SPEAKER_{i+1:02}' for i in range(count) if f'SPEAKER_{i+1:02}' not in ref_speakers]
         for key in order:
             if key not in ids:
                 ids[key] = unused.pop(0)

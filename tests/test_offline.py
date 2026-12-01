@@ -158,6 +158,18 @@ class Naming(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
 
 
+class PipelineSource(unittest.TestCase):
+    def test_pipeline_functions_do_not_shadow_imported_modules(self):
+        """A local named like an imported module (speakers) broke every automatic-count run with UnboundLocalError."""
+        import ast
+        tree = ast.parse((ROOT/'meetings_to_tasks'/'pipeline.py').read_text(encoding='utf-8'))
+        modules = {a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) for a in n.names}
+        for fn in (n for n in tree.body if isinstance(n, ast.FunctionDef)):
+            assigned = {t.id for n in ast.walk(fn) for t in ast.walk(n)
+                        if isinstance(t, ast.Name) and isinstance(t.ctx, ast.Store)}
+            self.assertFalse(assigned & modules, f'{fn.name} assigns {assigned & modules}')
+
+
 class Cli(unittest.TestCase):
     def test_lists_commands_and_rejects_unknown_ones(self):
         with mock.patch('sys.stdout'), self.assertRaises(SystemExit) as stop:
